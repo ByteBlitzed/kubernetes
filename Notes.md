@@ -102,5 +102,98 @@ When k8s create a Pod, it ask CNI plugin to:
 3. set routing rules
 
 
+# There are multiple methods to create Kubernetes Cluster:
+1. Kubeadm : To run n nodes in a cluster using kubeadm, you need to create n aws instance.
+2. Minikube 
+3. KIND Cluster : Kubernetes-IN-Docker
+4. EKS/AKS/GKE
+
+# Creating KIND Cluster:
+1. install KIND.
+2. create config.yml
+<!-- 
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+
+nodes:
+- role: control-plane
+  image: kindest/node:v1.31.2
+
+- role: worker
+  image: kindest/node:v1.31.2
+
+- role: worker
+  image: kindest/node:v1.31.2
+
+- role: worker
+  image: kindest/node:v1.31.2
+  extraPortMappings:
+    - containerPort: 80
+      hostPort: 80
+      protocol: TCP
+    - containerPort: 443
+      hostPort: 443
+      protocol: TCP
+ -->
+node 1 : control-plane
+node 2, 3, 4: workers 
+node 4: has extra port mapping. (only one node can bind to a host port (80, 443) at a time)
+
+3. run cmd: $ kind create cluster --name=tws-cluster --config=config.yml
+
+# Creating cluster using minikube:
+1. Start Docker Desktop.
+2. Run PowerShell as Administrator and execute: minikube start --driver=docker (to run on local)
+3. kubectl get nodes by default points to minikube (if exist).
+
+# To switch from KIND to minikube: 
+$ kubectl config use-context minikube
+General: $ kubectl config use-context minikube 
+
+$ kubectl config use-context kind-tws-cluster 
+General: $ kubectl config use-context kind-<cluster-name> 
 
 
+container(s) runs inside Pods, now for autoscaling and auto healing we need Deployment, for outside world to access it we need to provide it as a service.
+
+containers -> Pods -> Deployment -> Service.
+
+-> Multiple services are running on the same cluster. 
+-> There must be a defined distinguised inside cluster between the services.
+
+# Namespace: is a logical partition inside a k8s cluster that helps you organize resource and prevent name conflicts.
+Need of Namespace:
+1. Avoid resource name conflicts: Two Deployments with the same name cannot exist in the same namespace, but can exist in different namespace.
+2. Better Organization: Namespace help divide cluster for different teams/env.
+3. Can allow Role Base Access Control (RBAC)
+4. Resource Quotas: can give limit per namespace, dev gets 4GB  + 2CPUs and prod get 20GB + 8CPUs.
+
+
+## Namespaces share the same nodes, same cluster network, same storage
+
+## Namespace in a k8s cluster do NOT share the same IP (Namspace do not have IP), only pod, Service and Node have IPs
+
+Cluster Network (one network)
+ ├── Namespace dev
+ │     └── Pods (unique IPs) 
+ ├── Namespace prod
+ │     └── Pods (unique IPs)
+ └── Namespace test
+       └── Pods (unique IPs)
+
+all container inside a Pod share same IP.
+
+
+$ kubectl get ns\
+$ kubectl get pods
+$ kubectl get pods -n <namespace-name>
+
+To create namespace : $ kubectl create ns <namespace-name>
+To create pod: $ kubectl run nginx --image=nginx
+Since we don't specify the namespace in which this pod must run It by default run in default.
+
+$ kubectl run <pod-name> --image=<image-name>
+
+
+To delete pod: $ kubectl delete pod <pod-name>
+kubectl delete pod nginx
