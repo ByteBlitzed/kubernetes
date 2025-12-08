@@ -4,8 +4,25 @@ metadata:
   name: nginx-deployment
   namespace: nginx
 spec: 
-  replica: 2
-  labels:
-    app: nginx
-
-
+  replicas: 2  # Number of desired pods
+  selector: 
+    matchLabels:
+      app: nginx # It selects pods with label app: nginx
+  template:  # Pod template
+    metadata:
+      name: nginx-dep-pod
+      labels:
+        app: nginx
+    spec:  # pod specification
+      containers:
+      - name: nginx
+        image: nginx:latest
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - mountPath: /var/www/html # path inside the container mounted with the my-volume
+          name: my-volume
+      volumes:
+      - name: my-volume
+        persistentVolumeClaim:
+          claimName: local-pvc # reference to the persistent volume claim (1gb claim)

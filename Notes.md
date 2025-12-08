@@ -104,7 +104,7 @@ When k8s create a Pod, it ask CNI plugin to:
 
 
 # There are multiple methods to create Kubernetes Cluster:
-1. Kubeadm : To run n nodes in a cluster using kubeadm, you need to create n aws instance.
+1. Kubeadm : To run nodes in a cluster using kubeadm, you need to create an aws instance.
 2. Minikube 
 3. KIND Cluster : Kubernetes-IN-Docker
 4. EKS/AKS/GKE
@@ -184,8 +184,7 @@ Cluster Network (one network)
 
 all container inside a Pod share same IP.
 
-
-$ kubectl get ns\
+$ kubectl get ns
 $ kubectl get pods
 $ kubectl get pods -n <namespace-name> 
 
@@ -206,6 +205,9 @@ $ kubectl delete pod <pod-name> -n <namespace>
 $ kubectl delete pod nginx
 $ kubectl delete pods nginx -n nginx
 
+# $ kubectl delete -f pod.yml
+
+
 To run pod in a specific namespace:
 $ kubectl run <pod-name> --image=<image-name> -n <namespace>
 $ kubectl run nginx --image=nginx -n nginx
@@ -224,7 +226,7 @@ $ kubectl apply -f namespace.yml
 2. create manifest file(pod.yml), then run: kubectl apply -f pod.yml
 
 
-# $ kubectl exec -it pod/nginx-pod -n nginx --bash
+# $ kubectl exec -it pod/nginx-pod -n nginx -- bash
 This command opens an interactive Bash shell inside the pod named nginx-pod located in the nginx namespace.
 
 # $ kubectl describe pod/nginx-pod -n nginx:
@@ -286,4 +288,168 @@ Use case example:
 3. Zookeeper
 4. Redis Cluster
 5. MongoDB ReplicaSet.
+
+# Explaination deployment.yml:
+1. label: label is added to each Pod created by this Deployment.
+Purpose of Label:
+-> Identify pods
+-> Help selector find the right pods
+
+2. selector: It tells deployment which pods it should manage.
+-> our deployment owns all Pods that have label app=nginx.
+
+3. template: blueprint of pods that the deployment will create
+
+Deployment
+   |
+   |-- selector: app=nginx
+   |
+ReplicaSet
+   |
+   |-- creates pods using template
+   |
+Pods
+   |
+   |-- labels: app=nginx
+
+# $ kubectl apply -f deployment.yml : To create deployment 
+# $ kubectl get deployment -n nginx: list all the deployment in namespace.
+
+# $ kubectl scale deployment/nginx-deployment -n nginx --replicas=5 
+This cmd scale the deployment named nginx-deployment in the nginx namespace to 5 pods.
+
+We always start with replica = 1.
+
+* $ kubectl get pods -n nginx -o wide: It give more info about pods.
+
+# How to Rolling update:
+* changin the version of nginx(image):
+
+$ kubectl set image deployment/nginx-deployment -n nginx nginx=nginx:1.28.0
+
+kubernetes performs a rolling update.
+1. New pods (with new image) are created first
+2. Old pods keep running during this time
+3. Once new pods become ready -> old pods are terminated.
+
+# Replicaset
+create replicaset.yml same as deployment.yml, just change the kind, name.
+
+$ kubectl apply -f replicaset.yml
+$ kubectl get replicaset -n nginx
+
+# DaemonSet: ensure each worker node is running atleast one pod.
+daemonset.yml mai replica key-value pair nhi hota.
+
+$ kubectl apply -f daemonset.yml
+$ kubectl delete -f daemonset.yml
+
+# Job: Job is used for **tasks** that must run once, finish and stop
+
+Job can run:
+1. Single threaded (one pod at a time)
+2. Parallel (multiple pods at the same time)
+
+A Job guarantess:
+-> The pod run until it completes
+-> If it fails -> k8s retries
+-> Once completed pod doesnot restart. 
+
+# create job.yml
+1. $ kubectl apply -f job.yml
+2. $ kubectl get job -n nginx : shows the job name only.
+3. $ kubectl get pods -n nginx -l job-name=demo-job : shows the pod created by that job.
+4. $ kubectl logs pod/demo-job-s56zl -n nginx: show the log (output) of the job.
+
+-> demo-job-s56zl: this is the pod name created by demo-job.
+
+# Cron Job:
+A CronJob in K8s is a Job that runs on a schedule.
+CronJob = scheduling mechanism + repeated Jobs
+
+To create schedule: https://crontab.guru/
+
+NODE (host machine)
+|
+|-- /data          (physical folder)
+|-- /backups       (physical folder)
+      ↑
+      | mount
+      ↓
+CONTAINER (backup-container)
+|
+|-- /data          (mounted view of node:/data)
+|-- /backups       (mounted view of node:/backups)
+
+# Storage:
+## Persistent Volume:
+A container can store data internally, but that data is temporary.
+To persist data across restarts, a container must mount external storage using volumes.
+
+
+A Pod runs on a node (physical or virtual machine) and can be terminated or recreated at any time.
+Since a Pod’s filesystem is ephemeral, any data stored inside it is lost when the Pod is deleted.
+
+To preserve data beyond the lifecycle of a Pod, Kubernetes uses Persistent Volumes (PV) to provide storage from the underlying host or external system, and Persistent Volume Claims (PVC) to request and attach that storage to Pods.
+
+$ kubectl apply -f persistentVolume.yml: It creates persistent volume in the host machine.
+$ kubectl get pv : to list all the persistent volume.
+
+# To claim Persistent Volume:
+
+$ kubectl apply -f persistentVolumeClaim.yml
+$ kubectl get pvc
+
+# creating a deployment with persistent storage container:
+<!-- 
+volumeMounts:
+        - mountPath: /var/www/html # path inside the container mounted with the my-volume
+          name: my-volume
+ -->
+Mount this volume 'my-volume' inside the container at path /var/www/html
+Any data container write to /var/www/html actually goes to PV (/mnt/data).
+
+<!-- 
+volumes:
+      - name: my-volume
+        persistentVolumeClaim:
+          claimName: local-pvc # reference to the persistent volume claim (1gb claim)
+ -->
+
+connect 'my-volume' with pvc
+
+Scenario:
+1. mounted a PVC-backed volume at:
+Container path: /var/www/html
+2. PV backend directory on the worker node/ physical system is:
+Node path: mnt/data
+
+Anything you write inside pod at /var/www/html will be stored physically on the worker node at /mnt/data
+
+$ kubectl get pods -n nginx -o wide
+NAME                                READY   STATUS    RESTARTS   AGE    IP           NODE                  NOMINATED NODE   READINESS GATES
+nginx-deployment-6f59995b97-fhd5m   1/1     Running   0          5h2m   10.244.2.3   tws-cluster-worker2   <none>           <none>
+nginx-deployment-6f59995b97-rnv6c   1/1     Running   0          5h2m   10.244.3.2   tws-cluster-worker3   <none>           <none>
+
+pods are running on worker 2 and worker 3
+
+proof:
+$ docker ps
+CONTAINER ID   IMAGE                  COMMAND                  CREATED       STATUS       PORTS                                      NAMES
+c3b66ed3937d   kindest/node:v1.31.2   "/usr/local/bin/entr…"   3 weeks ago   Up 7 hours   127.0.0.1:55221->6443/tcp                  tws-cluster-control-plane     
+a8c02971d81b   kindest/node:v1.31.2   "/usr/local/bin/entr…"   3 weeks ago   Up 7 hours                                              tws-cluster-worker2
+0962aa3f42eb   kindest/node:v1.31.2   "/usr/local/bin/entr…"   3 weeks ago   Up 7 hours   0.0.0.0:80->80/tcp, 0.0.0.0:443->443/tcp   tws-cluster-worker3
+999fa12c25b6   kindest/node:v1.31.2   "/usr/local/bin/entr…"   3 weeks ago   Up 7 hours                                              tws-cluster-worker
+
+use container ID of worker 2 to enter inside the worker2
+$ docker exec -it a8c02971d81b
+$ docker exec -it <container-id>
+
+# To delete pv and pvc:
+$ kubectl delete pv/<pv-name>
+$ kubectl delete pvc/<pvc-name>
+
+# Service:
+is needed to expose the pod to the outer world
+ 
 

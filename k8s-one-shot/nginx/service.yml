@@ -1,0 +1,13 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: nginx-service
+  namespace: nginx
+spec:
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 80 # It connect to the outer world
+      targetPort: 80 # pod ka port jisko connect karana cahate hai
+  type: ClusterIP
