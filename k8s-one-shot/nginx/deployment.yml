@@ -20,7 +20,7 @@ spec:
         ports:
         - containerPort: 80
         volumeMounts:
-        - mountPath: /var/www/html # path inside the container mounted with the my-volume
+        - mountPath: /usr/share/nginx/html # path inside the container mounted with the my-volume
           name: my-volume
       volumes:
       - name: my-volume

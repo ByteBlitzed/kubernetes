@@ -450,6 +450,46 @@ $ kubectl delete pv/<pv-name>
 $ kubectl delete pvc/<pvc-name>
 
 # Service:
-is needed to expose the pod to the outer world
- 
+is needed to expose the pod to the outer world.
+-> run service then port forward (because this cluster is a docker container).
 
+## Small Project (django-notes-app)
+### Steps:
+1. Clone the project
+2. Build Docker image from Dockerfile
+$ docker build -t <image-name: tag> <build-context>
+
+3. Tag and push image to Docker Hub
+Tagging is compulsory if you want to push to Docker Hub. You cannot push an untagged local image.
+Docker Hub expects an image in this format:
+<dockerhub-username>/<repo-name>:<tag>
+
+$ docker image tag notes-app-k8s:latest rajat1229/notes-app-k8s:latest
+It just creates a new reference pointing to the same image layers. 
+No duplication → Same image, two names.
+
+$ docker push rajat1229/notes-app-k8s:latest
+
+4. Create namespace
+5. Create deployment using that image
+6. Kubernetes pulls the image from Docker Hub and runs pods
+7. Create service to expose it
+8. Port-forward (or ingress) to access app
+
+# What is Ingress:
+Ingress is the main gate of your kubernetes cluster for external traffic
+It decides:
+1. Which URL should go to which service (One IP, many paths using routing of service)
+2. Who is allowed to enter
+
+Curx: traffing rerouting
+
+Ingress Controller is needed for routing at cluster level
+
+We need to expose ingress-controller which was installed on kind cluster
+Expose : ingress-nginx-controller
+
+# Resource Quotas: is a limit that you set on a namespace to control how much:
+CPU, Memory, Storage, Number of pods/service/PVC a team or application is allowed to use.
+
+Resource Quotas prevents resource hogging.
