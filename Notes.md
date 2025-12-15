@@ -493,3 +493,11 @@ Expose : ingress-nginx-controller
 CPU, Memory, Storage, Number of pods/service/PVC a team or application is allowed to use.
 
 Resource Quotas prevents resource hogging.
+
+$ kubectl describe pod/<pod-name> -n <namespace>
+
+# Probes: are health checks that Kubernetes performs on your containers.
+1. liveness probe: Checks whether the container is still running properly, not stuck or dead.
+If liveness probe fails: Kubernetes kills the container and restarts it.
+2. readiness probe: Checks whether the app is ready to serve users.
+3. startup probe: Used for apps that take a long time to start.

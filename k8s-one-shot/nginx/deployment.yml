@@ -19,6 +19,15 @@ spec:
         image: nginx:latest
         ports:
         - containerPort: 80
+       # request quotas setup
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 200m
+            memory: 256Mi
+          # request quotas end
         volumeMounts:
         - mountPath: /usr/share/nginx/html # path inside the container mounted with the my-volume
           name: my-volume
